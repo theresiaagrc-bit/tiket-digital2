@@ -1,0 +1,13 @@
+{
+  "name": "tiket-digital",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiket Digital - pencatatan pesanan dan antrean Warung Anugerah",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

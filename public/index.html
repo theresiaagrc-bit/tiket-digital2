@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0D3E7C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Tiket Digital">
+  <title>Tiket Digital</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="aplikasi" id="aplikasi">
+    <nav class="navigasi" id="tab" aria-label="Navigasi utama"></nav>
+    <header class="kepala" id="kepala"></header>
+    <main class="isi" id="layar" tabindex="-1"></main>
+    <div class="aksi-bawah" id="aksi"></div>
+  </div>
+
+  <div class="popup" id="popup" role="dialog" aria-modal="true" aria-label="Foto menu" hidden>
+    <div class="popup-isi">
+      <img class="popup-foto" id="popup-foto" alt="">
+      <div class="popup-harga" id="popup-harga"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

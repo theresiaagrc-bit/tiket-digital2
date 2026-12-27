@@ -1,0 +1,17 @@
+{
+  "name": "Tiket Digital",
+  "short_name": "Tiket Digital",
+  "description": "Pesan dan antre di warung tanpa menunggu lama.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF5FD",
+  "theme_color": "#0D3E7C",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
