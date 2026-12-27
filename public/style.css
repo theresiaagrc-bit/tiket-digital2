@@ -2129,3 +2129,53 @@ a.tautan-peta { color: inherit; text-decoration: none; }
 .tautan-putih .hitung-kecil { font-size: 11.5px; padding: 0 7px; }
 .pilihan-cepat-datang { display: grid; grid-template-columns: 1.7fr repeat(4, 1fr); flex-wrap: nowrap; }
 .pilihan-cepat-datang .pil { padding: 0 4px; justify-content: center; font-size: 13px; white-space: nowrap; }
+
+/* ================= Opening (splash + foto menu mengorbit) ================= */
+.splash { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #fff; }
+.splash.pergi { animation: splash-pergi .4s ease forwards; pointer-events: none; }
+.splash-inti { position: relative; width: 96px; height: 96px; animation: splash-zoom .8s cubic-bezier(.2, 0, 0, 1) both; }
+.splash-inti img { position: relative; width: 100%; height: 100%; border-radius: 24px; }
+.splash-cahaya { position: absolute; inset: -30px; border-radius: 50%; background: conic-gradient(#5BAFF9, #1579E6, #F4B740, #5BAFF9); filter: blur(24px); opacity: .65; animation: putar-orbit 2.4s linear infinite; }
+@keyframes splash-zoom { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes splash-pergi { to { opacity: 0; visibility: hidden; } }
+
+.aplikasi.mode-auth .isi:has(> .buka) { padding: 0; max-width: none; }
+.buka { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; overflow: hidden;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(circle at 0% 0%, #D9EAFE 0, transparent 55%), radial-gradient(circle at 100% 8%, #FDEFD6 0, transparent 50%), #F8FAFD; }
+.orbit { position: relative; flex: none; width: min(100%, 440px, 56vh); aspect-ratio: 1; }
+.garis-orbit { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(21, 121, 230, .16); }
+.garis-orbit.dalam { width: 52%; }
+.garis-orbit.luar { width: 84%; }
+.orbit-pusat { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 21%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .8); box-shadow: 0 10px 28px rgba(13, 62, 124, .14); }
+.orbit-pusat img { width: 62%; border-radius: 24%; }
+.orbit-putar { position: absolute; inset: 0; pointer-events: none; animation: putar-orbit 36s linear infinite; }
+.satelit { position: absolute; width: 18%; aspect-ratio: 1; translate: -50% -50%; }
+.tegak { width: 100%; height: 100%; animation: putar-orbit 36s linear infinite reverse; }
+.foto-orbit { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; overflow: hidden; border-radius: 50%; border: 3px solid #fff; background: #E8EEF6; box-shadow: 0 8px 18px rgba(13, 62, 124, .2); cursor: pointer; pointer-events: auto;
+  animation: foto-muncul .65s cubic-bezier(.34, 1.56, .64, 1) calc(var(--i) * 140ms + 150ms) backwards; }
+.foto-orbit img { width: 100%; height: 100%; object-fit: cover; }
+.foto-orbit:focus-visible, .buka .buka-tombol:focus-visible { outline: 3px solid #7FB2EE; outline-offset: 3px; }
+@keyframes foto-muncul { from { opacity: 0; scale: .2; } }
+@keyframes putar-orbit { to { transform: rotate(360deg); } }
+body:has(#popup:not([hidden])) .orbit-putar, body:has(#popup:not([hidden])) .tegak { animation-play-state: paused; }
+
+.buka-teks { width: 100%; max-width: 380px; text-align: center; visibility: hidden; }
+.buka.tampil .buka-teks { visibility: visible; animation: teks-naik .6s ease .35s backwards; }
+.buka-teks h1 { font-size: 27px; line-height: 1.3; color: #131A26; }
+.buka-teks h1 span { display: block; background: linear-gradient(90deg, #1579E6, #0D3E7C 55%, #D98A0B); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.buka .buka-tombol { width: 100%; min-height: 54px; margin-top: 22px; border: 0; border-radius: 16px; background: #141A24; color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; transition: transform .15s ease; }
+.buka .buka-tombol:active { transform: scale(.97); }
+@keyframes teks-naik { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .orbit-putar, .tegak, .foto-orbit, .buka.tampil .buka-teks { animation: none; }
+}
+
+/* Transisi tombol Mulai: halaman berikutnya membuka dari tombol */
+.transisi-buka .hero-auth { view-transition-name: none; }
+.transisi-buka::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+.transisi-buka::view-transition-new(root) { mix-blend-mode: normal; animation: buka-lingkar .75s cubic-bezier(.65, 0, .35, 1) both; }
+@keyframes buka-lingkar {
+  from { clip-path: circle(0 at var(--buka-x) var(--buka-y)); }
+  to { clip-path: circle(150vmax at var(--buka-x) var(--buka-y)); }
+}

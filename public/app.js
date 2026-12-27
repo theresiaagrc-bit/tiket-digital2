@@ -2178,8 +2178,135 @@
     return w;
   }
 
+  /* ---------- Opening: animasi logo, lalu foto menu mengorbit ---------- */
+  var pembuka = { sudahAnimasi: false, lewat: false, foto: null };
+  var FOTO_CADANGAN = [
+    { nama: 'Mi goreng', harga: 12000, foto: 'img/mi-goreng.jpg' },
+    { nama: 'Mi kuah', harga: 12000, foto: 'img/mi-kuah.jpg' },
+    { nama: 'Mi goreng telur', harga: 15000, foto: 'img/mi-goreng-telur.jpg' },
+    { nama: 'Teh manis', harga: 5000, foto: 'img/teh-manis.jpg' },
+    { nama: 'Es teh', harga: 5000, foto: 'img/es-teh.jpg' }
+  ];
+
+  // Ambil foto menu terbaru dari warung yang terdaftar; bila gagal pakai foto bawaan
+  function ambilFotoPembuka() {
+    if (!pembuka.foto) {
+      pembuka.foto = ambil('/api/warung').then(function (daftar) {
+        return Promise.all(daftar.slice(0, 3).map(function (w) { return ambil('/api/w/' + encodeURIComponent(w.slug)); }));
+      }).then(function (warung) {
+        var menu = [];
+        warung.forEach(function (w) { menu = menu.concat((w.menu || []).filter(function (m) { return m.foto; })); });
+        // menu yang fotonya baru diunggah didahulukan
+        menu.reverse();
+        // dilengkapi foto bawaan (tanpa kembar) supaya selalu cukup 6 foto
+        var ada = {};
+        return menu.concat(FOTO_CADANGAN).filter(function (m) {
+          var kunci = m.foto.split('?')[0];
+          if (ada[kunci]) return false;
+          ada[kunci] = true;
+          return true;
+        });
+      }).catch(function () { pembuka.foto = null; return FOTO_CADANGAN; });
+    }
+    return pembuka.foto;
+  }
+
+  function animasiLogo(selesai) {
+    var s = el('div', 'splash');
+    s.setAttribute('aria-hidden', 'true');
+    var inti = el('div', 'splash-inti');
+    inti.appendChild(el('span', 'splash-cahaya'));
+    var img = el('img');
+    img.src = 'logo-tanda.png';
+    img.alt = '';
+    inti.appendChild(img);
+    s.appendChild(inti);
+    document.body.appendChild(s);
+    setTimeout(function () { s.classList.add('pergi'); selesai(); }, 1000);
+    setTimeout(function () { s.remove(); }, 1400);
+  }
+
+  function isiOrbit(panggung, daftar) {
+    // 6 foto berjarak sama dalam satu lingkaran
+    var lingkar = [
+      { kelas: 'luar', jari: 42, sudut: -90, isi: daftar.slice(0, 6) }
+    ];
+    var urutan = 0;
+    lingkar.forEach(function (l) {
+      var putar = el('div', 'orbit-putar ' + l.kelas);
+      l.isi.forEach(function (m, i) {
+        var a = (l.sudut + i * 60) * Math.PI / 180;
+        var satelit = el('div', 'satelit');
+        satelit.style.left = (50 + l.jari * Math.cos(a)) + '%';
+        satelit.style.top = (50 + l.jari * Math.sin(a)) + '%';
+        var tegak = el('div', 'tegak');
+        var b = el('button', 'foto-orbit');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Lihat foto ' + m.nama);
+        b.style.setProperty('--i', urutan++);
+        pasangFoto(b, m);
+        b.addEventListener('click', function () { bukaFoto(b, m); });
+        tegak.appendChild(b);
+        satelit.appendChild(tegak);
+        putar.appendChild(satelit);
+      });
+      panggung.appendChild(putar);
+    });
+  }
+
+  // Halaman berikutnya membuka melingkar dari tombol Mulai
+  function bukaDariTombol(asal) {
+    if (!document.startViewTransition || !gerakBoleh()) { tampilkan('mulai'); return; }
+    var r = asal.getBoundingClientRect(), akar = document.documentElement;
+    akar.style.setProperty('--buka-x', (r.left + r.width / 2) + 'px');
+    akar.style.setProperty('--buka-y', (r.top + r.height / 2) + 'px');
+    akar.classList.add('transisi-buka');
+    var vt = document.startViewTransition(function () { tampilkan('mulai'); window.scrollTo(0, 0); });
+    var beres = function () { akar.classList.remove('transisi-buka'); };
+    vt.finished.then(beres, beres);
+  }
+
+  function layarPembuka() {
+    var w = el('div', 'buka');
+    var panggung = el('div', 'orbit');
+    panggung.appendChild(el('span', 'garis-orbit dalam'));
+    panggung.appendChild(el('span', 'garis-orbit luar'));
+    var pusat = el('span', 'orbit-pusat');
+    var logo = el('img');
+    logo.src = 'logo-tanda.png';
+    logo.alt = '';
+    pusat.appendChild(logo);
+    panggung.appendChild(pusat);
+    w.appendChild(panggung);
+
+    var teks = el('div', 'buka-teks');
+    var judul = el('h1', '', 'Pesan Praktis,');
+    judul.appendChild(el('span', '', 'Antrean Lebih Tertata'));
+    teks.appendChild(judul);
+    var mulaiTombol = tombol('buka-tombol', 'Mulai', function () {
+      pembuka.lewat = true;
+      bukaDariTombol(mulaiTombol);
+    });
+    teks.appendChild(mulaiTombol);
+    w.appendChild(teks);
+    elLayar.appendChild(w);
+
+    var tampil = function () {
+      w.classList.add('tampil');
+      ambilFotoPembuka().then(function (daftar) {
+        if (document.body.contains(w) && !panggung.querySelector('.orbit-putar')) isiOrbit(panggung, daftar);
+      });
+    };
+    if (!pembuka.sudahAnimasi && gerakBoleh()) {
+      pembuka.sudahAnimasi = true;
+      ambilFotoPembuka();
+      animasiLogo(tampil);
+    } else tampil();
+  }
+
   /* ---------- Layar · Pilih peran ---------- */
   function layarMulai() {
+    if (!pembuka.lewat) { layarPembuka(); return; }
     var w = kartuAuth();
     var h = heroAuth('Tiket Digital', 'Pesan dan antre di warung favorit tanpa menunggu lama');
     w.appendChild(muncul(h, 0));
