@@ -2179,3 +2179,42 @@ body:has(#popup:not([hidden])) .orbit-putar, body:has(#popup:not([hidden])) .teg
   from { clip-path: circle(0 at var(--buka-x) var(--buka-y)); }
   to { clip-path: circle(150vmax at var(--buka-x) var(--buka-y)); }
 }
+
+/* Jarak judul tab ke isi di desktop dirapatkan */
+@media (min-width: 1000px) {
+  .kepala, .kepala.tengah { min-height: 0; padding-top: 16px; }
+  .aplikasi:not(.mode-auth):not(.mode-pelanggan):not(.mode-layar) .isi { padding-top: 8px; }
+  .tata-menu .kolom-kanan { top: 68px; }
+}
+/* Kembalian & foto profil pelanggan */
+.info-kembalian { font-weight: 700; margin: 8px 0; }
+.info-kembalian:empty { margin: 0; }
+.info-kembalian.kurang-uang { color: var(--merah); }
+.akun-plg .inisial { overflow: hidden; }
+.akun-plg .inisial img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ===== Revisi layout: jarak dialog, tombol lunas, dan angka di Beranda ===== */
+/* Dialog tanpa keterangan: beri jarak antara pertanyaan dan tombol */
+.dialog h2 + .tombol-dialog { margin-top: 20px; }
+/* Pesan error di atas tombol dialog tidak menempel */
+.dialog .pesan-error:not(:empty) + .tombol-dialog { margin-top: 14px; }
+
+/* Kotak Terjual / Diproses / Belum lunas selebar isinya, tulisan tidak terpotong */
+.banner-kecil { grid-template-columns: repeat(3, minmax(max-content, 1fr)); }
+@media (max-width: 380px) {
+  .banner-kecil { gap: 8px; }
+  .banner-kotak { padding: 10px 8px; }
+}
+@media (min-width: 1000px) {
+  .kartu-bayar .tombol { margin-top: 14px; }
+  /* Laptop sempit: tiga kotak pindah ke baris sendiri */
+  .banner { grid-template-columns: minmax(0, 1fr) auto; }
+  .banner-utama { grid-column: 1; grid-row: 1; }
+  .banner-aksi { grid-column: 2; grid-row: 1; }
+  .banner-kecil { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (min-width: 1440px) {
+  .banner { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .banner-kecil { grid-column: 2; grid-row: 1; }
+  .banner-aksi { grid-column: 3; }
+}

@@ -953,6 +953,13 @@ app.post('/api/tiket/:id/bayar', wajibMasuk, (req, res) => {
   if (!diAntrean(t)) return res.status(409).json({ pesan: 'Terima pesanan online ini dulu.' });
   const metode = (req.body || {}).metode;
   if (METODE_BAYAR.indexOf(metode) < 0) return res.status(400).json({ pesan: 'Pilih metode pembayaran: Tunai atau QRIS.' });
+  // Uang diterima (opsional, khusus tunai) untuk hitung kembalian
+  const uang = (req.body || {}).uangDiterima;
+  if (metode === 'tunai' && uang !== undefined && uang !== null) {
+    if (!Number.isInteger(uang) || uang < t.total || uang > 1000000000) return res.status(400).json({ pesan: 'Uang diterima tidak boleh kurang dari total.' });
+    t.uangDiterima = uang;
+    t.kembalian = uang - t.total;
+  }
   t.bayar = 'lunas';
   t.metode = metode;
   t.jamBayar = waktuSekarang().jam;
@@ -1528,7 +1535,7 @@ function pelangganMasuk(req, data) {
   const s = data.sesiPelanggan[kunci];
   if (!s) return null;
   if (s.sampai < Date.now() || !terdaftar(data, s.hp)) { delete data.sesiPelanggan[kunci]; simpanData(data); return null; }
-  return { hp: s.hp, nama: data.pelanggan[s.hp].nama || '', username: data.pelanggan[s.hp].username || '' };
+  return { hp: s.hp, nama: data.pelanggan[s.hp].nama || '', username: data.pelanggan[s.hp].username || '', foto: data.pelanggan[s.hp].foto || null };
 }
 
 function buatSesiPelanggan(res, data, hp) {
@@ -1568,7 +1575,7 @@ app.get('/api/pelanggan/saya', (req, res) => {
   const plg = pelangganMasuk(req, data);
   if (!plg) return res.json({ masuk: false });
   const aktif = tiketPelanggan(data, plg.hp).filter((x) => ['menunggu', 'menunggu-bayar', 'diterima', 'dimasak'].indexOf(x.t.status) >= 0).length;
-  res.json({ masuk: true, hp: plg.hp, nama: plg.nama, username: plg.username, aktif });
+  res.json({ masuk: true, hp: plg.hp, nama: plg.nama, username: plg.username, foto: plg.foto, aktif });
 });
 
 // Kirim kode 6 angka: tujuan 'daftar' (nomor baru) atau 'lupa' (lupa kata sandi)
@@ -1624,6 +1631,31 @@ app.patch('/api/pelanggan/profil', (req, res) => {
   data.pelanggan[plg.hp].username = username;
   simpanData(data);
   res.json({ masuk: true, hp: plg.hp, nama, username });
+});
+// Foto profil pelanggan (persegi, dipotong di HP/laptop). foto kosong = hapus
+app.post('/api/pelanggan/foto', (req, res) => {
+  const data = bacaData();
+  const plg = pelangganMasuk(req, data);
+  if (!plg) return res.status(401).json({ pesan: 'Silakan masuk dulu.' });
+  const akun = data.pelanggan[plg.hp];
+  const isi = (req.body || {}).foto;
+  const cocok = String(isi || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (isi && !cocok) return res.status(400).json({ pesan: 'Foto harus berformat JPG, PNG, atau WEBP.' });
+  const buffer = cocok ? Buffer.from(cocok[2], 'base64') : null;
+  if (buffer && buffer.length > 2 * 1024 * 1024) return res.status(400).json({ pesan: 'Ukuran foto maksimal 2 MB.' });
+  if (akun.foto) {
+    const lama = path.join(FOLDER_IMG, path.basename(akun.foto.split('?')[0]));
+    if (fs.existsSync(lama)) fs.unlinkSync(lama);
+  }
+  akun.foto = null;
+  if (buffer) {
+    if (!fs.existsSync(FOLDER_IMG)) fs.mkdirSync(FOLDER_IMG, { recursive: true });
+    const nama = 'plg-' + crypto.randomBytes(12).toString('hex') + '.' + (cocok[1] === 'jpeg' ? 'jpg' : cocok[1]);
+    fs.writeFileSync(path.join(FOLDER_IMG, nama), buffer);
+    akun.foto = 'img/' + nama;
+  }
+  simpanData(data);
+  res.json({ foto: akun.foto });
 });
 app.post('/api/pelanggan/sandi', (req, res) => {
   const data = bacaData();
@@ -1810,6 +1842,8 @@ app.get('/api/lacak/:kode', (req, res) => {
     total: t.total,
     bayar: t.bayar,
     metode: t.bayar === 'lunas' ? t.metode : null,
+    uangDiterima: t.uangDiterima || null,
+    kembalian: t.kembalian || 0,
     alasanTolak: t.alasanTolak || null,
     ditolakOtomatis: !!t.ditolakOtomatis,
     alasanBatal: t.alasanBatal || null,
