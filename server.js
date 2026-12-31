@@ -39,7 +39,7 @@ const VERSI_CONTOH = 2;
 const URUTAN_STATUS = ['diterima', 'dimasak', 'disajikan', 'selesai'];
 const METODE_BAYAR = ['tunai', 'qris'];
 const KATEGORI = ['Makanan', 'Minuman'];
-const LAMA_SESI = 12 * 60 * 60 * 1000; // 12 jam
+const LAMA_SESI = 365 * 24 * 60 * 60 * 1000; // 1 tahun, diperpanjang tiap kali dibuka
 const BATAS_SALAH = 5;
 const LAMA_KUNCI = 60 * 1000; // 1 menit
 const LAMA_KODE = 5 * 60 * 1000; // 5 menit
@@ -413,8 +413,16 @@ function periksaHp(hp) {
   return null;
 }
 
-// Sesi pemilik disimpan di memori server: token -> { sampai, warungId }
+// Sesi pemilik: hash token -> { sampai, warungId }. Disimpan juga di sesi.json supaya tidak hilang saat server dimatikan
 const sesi = new Map();
+const FILE_SESI = path.join(path.dirname(FILE_DATA), 'sesi.json');
+try { Object.entries(JSON.parse(fs.readFileSync(FILE_SESI, 'utf8'))).forEach(([k, v]) => sesi.set(k, v)); } catch (e) { /* belum ada */ }
+function simpanSesi() {
+  try { fs.writeFileSync(FILE_SESI, JSON.stringify(Object.fromEntries(sesi)), 'utf8'); } catch (e) { console.error('Sesi gagal disimpan:', e.message); }
+}
+function pasangCookie(res, nama, token, lama) {
+  res.setHeader('Set-Cookie', nama + '=' + token + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' + lama / 1000);
+}
 // Percobaan masuk yang salah: nomor HP -> { salah, kunciSampai }
 const percobaan = new Map();
 // Kode lupa kata sandi: nomor HP -> { kode, sampai, salah, terakhirKirim }
@@ -434,13 +442,14 @@ function bacaCookie(req, nama) {
 
 function buatSesi(res, warungId) {
   const token = tokenAcak();
-  sesi.set(token, { sampai: Date.now() + LAMA_SESI, warungId });
-  res.setHeader('Set-Cookie', 'sesi=' + token + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' + LAMA_SESI / 1000);
+  sesi.set(hashToken(token), { sampai: Date.now() + LAMA_SESI, warungId });
+  simpanSesi();
+  pasangCookie(res, 'sesi', token, LAMA_SESI);
 }
 
 function hapusSesi(req, res) {
   const token = bacaCookie(req, 'sesi');
-  if (token) sesi.delete(token);
+  if (token && sesi.delete(hashToken(token))) simpanSesi();
   res.setHeader('Set-Cookie', 'sesi=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
 }
 
@@ -448,9 +457,9 @@ function hapusSesi(req, res) {
 function sudahMasuk(req) {
   const token = bacaCookie(req, 'sesi');
   if (!token) return null;
-  const s = sesi.get(token);
+  const s = sesi.get(hashToken(token));
   if (!s) return null;
-  if (s.sampai < Date.now()) { sesi.delete(token); return null; }
+  if (s.sampai < Date.now()) { sesi.delete(hashToken(token)); simpanSesi(); return null; }
   return s.warungId;
 }
 
@@ -469,6 +478,7 @@ function warungSaya(req, semua) {
 
 function keluarkanSesiWarung(warungId) {
   for (const [k, v] of sesi) if (v.warungId === warungId) sesi.delete(k);
+  simpanSesi();
 }
 
 const LINK_MAPS = /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s<>"']*$/i;
@@ -567,6 +577,29 @@ app.use((req, res, next) => (/\/foto$/.test(req.path) ? bacaJsonFoto : bacaJsonK
 // Service worker & manifest selalu diperiksa ulang supaya versi baru langsung terpakai
 app.get(['/sw.js', '/manifest.webmanifest'], (req, res, next) => { res.set('Cache-Control', 'no-cache'); next(); });
 
+// Setiap kali aplikasi dibuka, masa login diperpanjang (disimpan paling sering sekali sehari)
+const SEHARI = 24 * 60 * 60 * 1000;
+app.get('/api/akun/status', (req, res, next) => {
+  if (sudahMasuk(req)) {
+    const token = bacaCookie(req, 'sesi');
+    const s = sesi.get(hashToken(token));
+    if (s.sampai < Date.now() + LAMA_SESI - SEHARI) { s.sampai = Date.now() + LAMA_SESI; simpanSesi(); }
+    pasangCookie(res, 'sesi', token, LAMA_SESI);
+  }
+  next();
+});
+app.get('/api/pelanggan/saya', (req, res, next) => {
+  const token = bacaCookie(req, 'pelanggan');
+  if (token) {
+    const data = bacaData();
+    const s = data.sesiPelanggan[hashToken(token)];
+    if (s && s.sampai > Date.now()) {
+      if (s.sampai < Date.now() + LAMA_SESI_PELANGGAN - SEHARI) { s.sampai = Date.now() + LAMA_SESI_PELANGGAN; simpanData(data); }
+      pasangCookie(res, 'pelanggan', token, LAMA_SESI_PELANGGAN);
+    }
+  }
+  next();
+});
 app.use('/img', express.static(FOLDER_IMG));
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, file) => { if (file.endsWith('.webmanifest')) res.type('application/manifest+json'); }
@@ -1513,7 +1546,7 @@ app.post('/api/lacak/:kode/batal', (req, res) => {
 });
 
 /* ---------- Akun pelanggan: daftar dengan nomor HP (kode 6 angka sekali), masuk dengan nomor HP + kata sandi ---------- */
-const LAMA_SESI_PELANGGAN = 30 * 24 * 60 * 60 * 1000; // 30 hari
+const LAMA_SESI_PELANGGAN = LAMA_SESI;
 const kodePelanggan = new Map();   // hp -> { kode, tujuan, sampai, salah, terakhirKirim }
 const tokenVerifikasi = new Map(); // token -> { hp, tujuan, sampai }
 const mintaKodeIp = new Map();     // ip -> daftar waktu minta kode

@@ -394,6 +394,7 @@
     elAplikasi.classList.toggle('mode-pelanggan', pelanggan);
     if (rute !== 'lacak' && keadaan.pewaktuLacak) { clearInterval(keadaan.pewaktuLacak); keadaan.pewaktuLacak = null; }
     if (LAYAR_PENJUAL.indexOf(rute) >= 0 && keadaan.sesi && keadaan.sesi.masuk) pantauPesananMasuk();
+    ingatPeran(rute, pelanggan);
     if (keadaan.pewaktuHitung) { clearInterval(keadaan.pewaktuHitung); keadaan.pewaktuHitung = null; }
     if (rute !== 'beranda' && rute !== 'antrean' && keadaan.pewaktuPemilik) { clearInterval(keadaan.pewaktuPemilik); keadaan.pewaktuPemilik = null; }
     elAplikasi.classList.toggle('mode-layar', rute === 'layar');
@@ -8148,9 +8149,27 @@
   if (layarLebar.addEventListener) layarLebar.addEventListener('change', ubahLebar);
   else if (layarLebar.addListener) layarLebar.addListener(ubahLebar);
 
+  // Peran terakhir (pemilik/pelanggan) diingat supaya saat dibuka lagi langsung masuk
+  function ingatPeran(rute, pelanggan) {
+    var peran = null;
+    if (pelanggan && keadaan.plg && keadaan.plg.masuk) peran = 'pelanggan';
+    else if (LAYAR_PENJUAL.indexOf(rute) >= 0 && keadaan.sesi && keadaan.sesi.masuk) peran = 'pemilik';
+    if (!peran) return;
+    try { localStorage.setItem('tiketDigital.peran', peran); } catch (e) { /* abaikan */ }
+  }
+
+  function layarAwal() {
+    var peran = null;
+    try { peran = localStorage.getItem('tiketDigital.peran'); } catch (e) { /* abaikan */ }
+    if (!peran) peran = keadaan.sesi.masuk ? 'pemilik' : (keadaan.plg.masuk ? 'pelanggan' : null);
+    if (peran === 'pemilik' && keadaan.sesi.masuk) return 'beranda';
+    if (peran === 'pelanggan' && keadaan.plg.masuk) return 'warung';
+    return 'mulai';
+  }
+
   function mulai() {
     muatStatus().then(function () { return muatData(); }).then(function () {
-      if (!location.hash) history.replaceState(null, '', keadaan.sesi.masuk ? '#beranda' : '#mulai');
+      if (!location.hash || location.hash === '#mulai') history.replaceState(null, '', '#' + layarAwal());
       gantiLayarLangsung();
     }).catch(function (e) {
       kepalaUtama('Tiket Digital', namaWarung());
