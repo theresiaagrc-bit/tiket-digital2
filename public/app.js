@@ -673,7 +673,7 @@
 
     var aksiBanner = el('div', 'banner-aksi');
     if (keadaan.sesi.tutupHariIni) aksiBanner.appendChild(tombol('kuning', 'Buka warung lagi', bukaWarungLagi));
-    else aksiBanner.appendChild(tombol('kuning', '+ Pesanan Baru', function () { pindah('pesanan-baru'); }));
+    else aksiBanner.appendChild(tombol('kuning', '+ Pesanan Langsung', function () { pindah('pesanan-baru'); }));
     aksiBanner.appendChild(tombol('garis-putih', 'Layar antrean', bukaLayarAntrean));
     banner.appendChild(aksiBanner);
     elLayar.appendChild(muncul(banner, urut++));
@@ -743,7 +743,7 @@
     if (!laptop()) {
       elAplikasi.classList.add('ada-aksi');
       if (keadaan.sesi.tutupHariIni) elAksi.appendChild(tombol('utama', 'Buka warung lagi', bukaWarungLagi));
-      else elAksi.appendChild(tombol('utama', '+ Pesanan Baru', function () { pindah('pesanan-baru'); }));
+      else elAksi.appendChild(tombol('utama', '+ Pesanan Langsung', function () { pindah('pesanan-baru'); }));
     }
   }
 
@@ -1191,7 +1191,7 @@
 
     if (!t) {
       wadah.appendChild(el('h2', '', 'Belum ada pesanan tersimpan'));
-      wadah.appendChild(el('p', 'teks-nomor', 'Catat pesanan dulu lewat tombol + Pesanan Baru.'));
+      wadah.appendChild(el('p', 'teks-nomor', 'Catat pesanan dulu lewat tombol + Pesanan Langsung.'));
     } else {
       var svgNS = 'http://www.w3.org/2000/svg';
       var svg = document.createElementNS(svgNS, 'svg');
@@ -1242,12 +1242,12 @@
 
     if (laptop()) {
       var dalam = el('div', 'tombol-dalam');
-      dalam.appendChild(tombol('utama', '+ Pesanan Baru', keBaru));
+      dalam.appendChild(tombol('utama', '+ Pesanan Langsung', keBaru));
       dalam.appendChild(tombol('garis', 'Lihat antrean', keAntrean));
       wadah.appendChild(muncul(dalam, 9));
     } else {
       elAplikasi.classList.add('ada-aksi', 'aksi-tinggi');
-      elAksi.appendChild(muncul(tombol('utama', '+ Pesanan Baru', keBaru), 9));
+      elAksi.appendChild(muncul(tombol('utama', '+ Pesanan Langsung', keBaru), 9));
       elAksi.appendChild(muncul(tombol('garis', 'Lihat antrean', keAntrean), 10));
     }
   }
@@ -1385,7 +1385,7 @@
       k.appendChild(el('p', '', semuaKosong
         ? 'Pesanan baru akan muncul di sini.'
         : (keadaan.tabAntrean === 'semua' && keadaan.saringBelum ? 'Semua pesanan aktif sudah lunas.' : 'Coba pilih tab lain untuk melihat tiket hari ini.')));
-      if (semuaKosong) k.appendChild(tombol('utama', '+ Pesanan Baru', function () { pindah('pesanan-baru'); }));
+      if (semuaKosong) k.appendChild(tombol('utama', '+ Pesanan Langsung', function () { pindah('pesanan-baru'); }));
       daftar.appendChild(arah ? k : muncul(k, 2));
       return;
     }

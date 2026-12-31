@@ -2218,3 +2218,11 @@ body:has(#popup:not([hidden])) .orbit-putar, body:has(#popup:not([hidden])) .teg
   .banner-kecil { grid-column: 2; grid-row: 1; }
   .banner-aksi { grid-column: 3; }
 }
+
+/* HP dengan garis home (iPhone): tombol bawah tidak tertutup menu navigasi */
+@media (max-width: 999px) {
+  .aplikasi.ada-tab .aksi-bawah { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .aplikasi.ada-tab .isi { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+  .aplikasi.ada-aksi.ada-tab .isi { padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+  .aplikasi.aksi-tinggi.ada-tab .isi { padding-bottom: calc(260px + env(safe-area-inset-bottom, 0px)); }
+}
